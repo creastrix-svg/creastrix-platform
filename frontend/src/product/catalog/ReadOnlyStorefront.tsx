@@ -8,7 +8,7 @@ import {useAppearance} from '../appearance';
 import LoadingFrame from '../../LoadingFrame';
 import {money} from '../productDisplay';
 import {useProductLocale} from '../useProductLocale';
-import {isCatalogOfferHref,isCatalogPath} from '../routes';
+import {catalogReviewRoute,isCatalogPath} from '../routes';
 import ConnectedCatalog from './ConnectedCatalog';
 import {entryForPath,connectedOffer,connectedOffers} from './localCatalog';
 import {sharedCatalogMode} from './permanentCatalog';
@@ -32,8 +32,8 @@ const notices:Record<StorefrontLocale,readonly [string,string,string]>={
 function BrowsePublic(){
   const locale=useProductLocale(),t=productCopy[locale],copy=catalogCopy[locale],{pathname,search}=useLocation();
   if(isCatalogPath(pathname)||pathname==='/')return <main className="product-width"><CatalogView/></main>;
-  const path=pathname.replace(/\/$/,''),reviewParent=path.match(/^(.*)\/reviews(?:\/new)?$/)?.[1];
-  const entry=entryForPath(path)??(reviewParent&&isCatalogOfferHref(reviewParent)?entryForPath(reviewParent):undefined);
+  const review=catalogReviewRoute(pathname);
+  const entry=entryForPath(pathname)??(review && entryForPath(review.href));
   const product=entry?.kind==='offer'?connectedOffer(entry.id):undefined;
   const selected=new URLSearchParams(search).getAll('variant');
   const variant=selected.length===0?product?.variants[0]:selected.length===1?product?.variants.find(v=>v.id===selected[0]):undefined;

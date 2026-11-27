@@ -3,10 +3,10 @@ name: Frontend CI
 on:
   pull_request:
     branches: [main]
-    paths: ['frontend/**', 'scripts/**', '.github/workflows/frontend-ci.yml']
+    paths: ['frontend/**', 'scripts/**', 'backend/tools/catalog-photo-panel.mjs', 'backend/tools/catalog-photo-panel.test.mjs', '.github/workflows/frontend-ci.yml']
   push:
     branches: [main]
-    paths: ['frontend/**', 'scripts/**', '.github/workflows/frontend-ci.yml']
+    paths: ['frontend/**', 'scripts/**', 'backend/tools/catalog-photo-panel.mjs', 'backend/tools/catalog-photo-panel.test.mjs', '.github/workflows/frontend-ci.yml']
 
 permissions:
   contents: read
@@ -41,6 +41,8 @@ jobs:
         run: npm ci
       - name: Test model generators
         run: node --experimental-strip-types --test ../scripts/generate-personalization-models.test.mjs ../scripts/generate-lamp-models.test.mjs
+      - name: Test local product photo panel
+        run: node --test ../backend/tools/catalog-photo-panel.test.mjs
       - name: Typecheck
         run: npm run typecheck
       - name: Lint

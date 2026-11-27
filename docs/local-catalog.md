@@ -146,7 +146,8 @@ Listing, or accepting a manufacturing order. The [domain specifications](domain/
 retain their existing approval status.
 
 The [shared local buyer storefront](engineering/account-cart-local-run.md#use-the-same-catalog-as-the-storefront)
-reads this same catalog and writes purchases to the separate local account cart.
+reads this same catalog and saves cart items in the separate account database.
+Adding an item does not place an order, charge the buyer or reserve stock.
 The catalog service itself has no buyer mutation endpoint.
 
 ## Publish a local seller photo

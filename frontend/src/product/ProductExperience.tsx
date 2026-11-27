@@ -83,6 +83,11 @@ function LoopRoute({studio = false, account}: {studio?: boolean; account: boolea
   }
   return studio ? <PersonalizationView /> : <ProductPage />;
 }
+function LoopReviewsRoute({write = false}: {write?: boolean}) {
+  // Keep the legacy cart-line return link only for its actual specialised card.
+  if (sharedCatalogMode && !connectedProduct('loop')?.personalizable) return <ConnectedReviewView write={write}/>;
+  return write ? <ReviewFormView/> : <ReviewsView/>;
+}
 function Storefront({ cartReady = true, accountCart }: { cartReady?: boolean; accountCart?: AccountCartAdmission }) {
   const language = useProductLocale(), t = productCopy[language];
   const demo = useAppSelector(state => state.productDemo),shelf=useFavoriteShelf();
@@ -131,13 +136,15 @@ function Storefront({ cartReady = true, accountCart }: { cartReady?: boolean; ac
         <Route path="/" element={permanentCatalogMode && !sharedCatalogMode ? <Navigate to="/catalog" replace /> : <StorefrontHome />} />
         <Route path={editionCollectionPath} element={<EditionView />} />
         <Route path={tideOffer.href} element={sharedCatalogMode ? <ConnectedProductPage/> : permanentCatalogMode ? <PermanentTideRoute /> : <TideProductPage />} />
-        <Route path={tideOffer.href + '/reviews'} element={<ReviewsView product="tide" />} />
-        <Route path={tideOffer.href + '/reviews/new'} element={<ReviewFormView product="tide" />} />
+        {!sharedCatalogMode && <Route path={tideOffer.href + '/reviews'} element={<ReviewsView product="tide" />} />}
+        {!sharedCatalogMode && <Route path={tideOffer.href + '/reviews/new'} element={<ReviewFormView product="tide" />} />}
         {catalogDetailRoutes.map(path => <Route key={path + '/reviews'} path={path + '/reviews'} element={<ConnectedReviewView/>}/>)}
         {catalogDetailRoutes.map(path => <Route key={path + '/reviews/new'} path={path + '/reviews/new'} element={<ConnectedReviewView write/>}/>)}
         <Route path="/products/:id" element={<ConnectedProductPage />} />
         <Route path={editionCollectionPath + '/:id'} element={<CollectionItemRoute offline="edition" />} />
-        <Route path="/products/loop" element={<LoopRoute account={!!accountCart} />} /><Route path="/products/loop/reviews" element={<ReviewsView />} /><Route path="/products/loop/reviews/new" element={<ReviewFormView />} />
+        <Route path="/products/loop" element={<LoopRoute account={!!accountCart} />} />
+        <Route path="/products/loop/reviews" element={<LoopReviewsRoute />} />
+        <Route path="/products/loop/reviews/new" element={<LoopReviewsRoute write />} />
         <Route path="/products/loop/personalize" element={<LoopRoute studio account={!!accountCart} />} />
         <Route path="/preview/cart" element={accountCart ? <AccountCartView admission={accountCart} /> : <CartView />} />
         {sharedCatalogMode && <Route path={designLibraryPath} element={<AccountDesignsRoute admission={accountCart}/>}/>}

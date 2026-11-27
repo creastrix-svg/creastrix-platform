@@ -24,7 +24,7 @@ function CatalogPhoto({ src, missing, eager = false }: { src?: string; missing: 
     : <span className="catalog-photo-missing"><Icon name="image" />{missing}</span>;
 }
 
-function OfferCard({ offer, narrowed }: { offer: CatalogOffer; narrowed: boolean }) {
+function OfferCard({ offer, narrowed, eager }: { offer: CatalogOffer; narrowed: boolean; eager: boolean }) {
   const locale = useProductLocale(), t = productCopy[locale], copy = catalogCopy[locale], titleId = useId();
   const { finishes, minCents, maxCents } = offer;
   const first = finishes[0], one = finishes.length === 1;
@@ -37,7 +37,7 @@ function OfferCard({ offer, narrowed }: { offer: CatalogOffer; narrowed: boolean
   return <article className="catalog-offer">
     <Link to={offer.href + search} aria-labelledby={titleId} aria-describedby={description} className="catalog-offer-link">
       <span className="catalog-photo">
-        <CatalogPhoto src={first.photo} missing={t.noPhotoShort} eager />
+        <CatalogPhoto src={first.photo} missing={t.noPhotoShort} eager={eager} />
         {discount !== null && <span className="catalog-discount"><span className="product-sr-only">{t.sampleDiscount}: </span>−{discount}%</span>}
       </span>
       <span className="catalog-offer-info">
@@ -151,7 +151,7 @@ export default function CatalogView() {
     </div>
     {state.offers.length > 0 && <section className="catalog-offers" aria-labelledby="catalog-offers">
       <h2 id="catalog-offers">{[...new Set(state.offers.map(offer => facetLabels.format[offer.format]))].join(' · ')}</h2>
-      {state.offers.map(offer => <OfferCard key={offer.href} offer={offer} narrowed={state.sale || state.selected.color.length > 0} />)}
+      {state.offers.map((offer, index) => <OfferCard key={offer.href} offer={offer} eager={index < 2} narrowed={state.sale || state.selected.color.length > 0} />)}
     </section>}
     {state.concepts.length > 0 && <section className="catalog-concepts" aria-labelledby="catalog-concepts">
       <h2 id="catalog-concepts">{copy.conceptsTitle}</h2><p>{copy.conceptsIntro}</p>

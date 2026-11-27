@@ -96,19 +96,29 @@ export function matchCatalog(params: URLSearchParams, locale: string, catalog: C
     && (!group || belongsToCustomOrMade(item.facets))
     && (category !== 'personal' || item.facets.custom === 'yes')
     && (!department || item.categories.includes(department.id)));
+  const selection = {
+    format: new Set(selected.format), custom: new Set(selected.custom),
+    technique: new Set(selected.technique), color: new Set(selected.color),
+  };
   const matches = (item: BrowseItem, except?: FacetKey) => facetKeys.every(key => {
-    const values = selected[key], actual = item.facets[key];
-    return key === except || !values.length || (actual !== undefined && values.includes(actual));
+    const values = selection[key], actual = item.facets[key];
+    return key === except || !values.size || (actual !== undefined && values.has(actual));
   });
   const visible = scope.filter(item => matches(item));
   // Disjunctive counts keep alternatives discoverable: the other groups apply,
   // but a checked colour alone must not erase the counts of the other colours.
   // A finish is the unit for matching; the product is the unit for display and counts.
   // A sale on one finish cannot satisfy a simultaneous filter for another finish.
-  const countProducts = (rows: readonly BrowseItem[]) => new Set(rows.map(item => item.kind === 'finish' ? item.offer.href : item.data.href)).size;
-  const countFor = (key: FacetKey): Record<string, number> => Object.fromEntries(options[key].map(value => [
-    value, countProducts(scope.filter(item => item.facets[key] === value && matches(item, key))),
-  ]));
+  const countFor = (key: FacetKey): Record<string, number> => {
+    const products = new Map(options[key].map(value => [value, new Set<string>()]));
+    for (const item of scope) {
+      const value = item.facets[key];
+      if (value !== undefined && matches(item, key)) {
+        products.get(value)?.add(item.kind === 'finish' ? item.offer.href : item.data.href);
+      }
+    }
+    return Object.fromEntries([...products].map(([value, hrefs]) => [value, hrefs.size]));
+  };
   const counts = { format: countFor('format'), custom: countFor('custom'), technique: countFor('technique'), color: countFor('color') };
   const finishesByOffer = new Map<Offer, Finish[]>();
   for (const row of visible) {

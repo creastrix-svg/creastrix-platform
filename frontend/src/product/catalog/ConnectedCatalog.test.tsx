@@ -18,8 +18,10 @@ import { railItems } from '../detail/carouselContent';
 import { searchCatalog } from '../search';
 import { isStorefrontPath } from '../routes';
 import { cartOfferView, cartReturnOfferPath } from '../cart/cartOfferView';
+import { productCopy } from '../copy';
 
 vi.hoisted(() => { vi.stubEnv('MODE', 'local-catalog'); });
+vi.mock('@google/model-viewer', () => ({}));
 
 const fixture = () => {
   const color = (id: string, sku: string) => ({ id, sku, cents: 3400, previousCents: null as number | null, stock: 7,
@@ -146,6 +148,8 @@ describe('local catalog contract', () => {
 });
 
 it('gates both existing cards on one real read; failure stays explicit, retry installs different server facts', async () => {
+  // This test waits for catalog IO, not Vite's first compilation of App's lazy chunk.
+  await import('../ProductExperience');
   expect(connectedMode).toBe(true);
   const data = fixture();
   // Publish a cover for each product's primary finish, and a distinct one for
@@ -161,8 +165,8 @@ it('gates both existing cards on one real read; failure stays explicit, retry in
     collectionId:null, collectionName:null, editionOrder:null, homeOrder:null};
   data.entries.push(extra);
   data.products.push({...data.products[2],id:extra.id,name:extra.name,href:extra.href,
-    variants:[{...data.products[2].variants[0], sku:'section-pick-standard'},
-      {...data.products[2].variants[0], id:'red', sku:'section-pick-red'}]});
+    variants:[{...data.products[2].variants[0], sku:'section-pick-standard', model:'/product/cup.glb'},
+      {...data.products[2].variants[0], id:'red', sku:'section-pick-red', name:{...data.products[2].variants[0].name,en:'Red'}}]});
   data.recommendations.push({productId:'loop',section:'section',itemIds:[extra.id]});
   const request = vi.spyOn(window, 'fetch').mockResolvedValueOnce(new Response(null, {status: 503})).mockResolvedValueOnce(ok(data));
   const store = createAppStore('en');
@@ -174,6 +178,9 @@ it('gates both existing cards on one real read; failure stays explicit, retry in
   expect(screen.queryByText('Loop', {exact:true})).toBeNull();
   fireEvent.click(screen.getByRole('button', {name:'Try again'}));
   expect(await screen.findByText('Database pot', {exact:true})).toBeVisible();
+  const thumbnails = [...document.querySelectorAll('.catalog-offer-link img')];
+  expect(thumbnails).toHaveLength(4);
+  expect.soft(thumbnails.map(img => img.getAttribute('loading'))).toEqual(['eager','eager','lazy','lazy']);
   for (const [href,base] of [['/products/loop',pot],['/collections/objects/tide',cup]]) {
     const img=document.querySelector(`.catalog-offer-link[href="${href}"] img`);
     expect(img).toHaveAttribute('src',base+'thumb.jpg');
@@ -254,6 +261,14 @@ it('gates both existing cards on one real read; failure stays explicit, retry in
   expect(continuation).toBeDefined();
   fireEvent.click(continuation!);
   expect(await screen.findByRole('heading', {name:extra.name})).toBeVisible();
+  const modelTab = () => screen.getByRole('button', {name:productCopy.en.model});
+  fireEvent.click(modelTab());
+  expect(modelTab()).toHaveAttribute('aria-pressed','true');
+  fireEvent.click(screen.getByRole('button',{name:'Red'}));
+  expect(modelTab()).toBeDisabled();
+  expect.soft(modelTab()).toHaveAttribute('aria-pressed','true');
+  fireEvent.click(screen.getByRole('button',{name:'Finish'}));
+  expect.soft(modelTab()).toHaveAttribute('aria-pressed','true');
   const review = within(screen.getByRole('main')).getAllByRole('link')
     .find(link => link.getAttribute('href')?.split('?')[0] === extra.href + '/reviews');
   expect(review).toBeDefined();

@@ -3,7 +3,8 @@ import { useLocation } from 'react-router';
 import type { ProductCopy } from './copy';
 import { loopName } from './fixtures/loop';
 import { conceptItems } from './fixtures/conceptItems';
-import { entryForId, entryForPath } from './catalog/localCatalog';
+import { connectedProduct, entryForId, entryForPath } from './catalog/localCatalog';
+import { sharedCatalogMode } from './catalog/permanentCatalog';
 import { tideOffer } from './fixtures/tideOffer';
 import { ratingForPath } from './catalog/localCatalog';
 import { ratingText } from './reviews/ratingText';
@@ -15,16 +16,17 @@ import { catalogCopy } from './browse/catalogCopy';
 import {designLibraryCopy} from './designs/designLibraryCopy';
 import {isDesignLibraryPath} from './routes';
 import { homeCopy } from './home/homeCopy';
-import { isCatalogOfferHref, isCatalogPath, isTideOfferPath, tideOfferPath, tideReviewRoute } from './routes';
+import { catalogReviewRoute, isCatalogOfferHref, isCatalogPath, isTideOfferPath, storefrontPathname, tideOfferPath, tideReviewRoute } from './routes';
 import { editionCollectionPath, editionCopy, editionItem } from './fixtures/editionCatalog';
 
 export function useProductMetadata(t: ProductCopy, locale: StorefrontLocale, accountCart = false) {
   const { pathname: rawPath, search } = useLocation();
   const pathname = isTideOfferPath(rawPath) ? tideOfferPath : rawPath.replace(/\/+$/, '') || '/';
   const tideReviews = tideReviewRoute(pathname);
-  const entry = isCatalogOfferHref(pathname) ? entryForPath(pathname) : undefined;
-  const reviewMatch = pathname.match(/^(.*)\/reviews(\/new)?$/);
-  const reviewed = reviewMatch && entryForPath(reviewMatch[1]);
+  const canonical = storefrontPathname(pathname);
+  const entry = isCatalogOfferHref(canonical) ? entryForPath(canonical) : undefined;
+  const review = catalogReviewRoute(pathname);
+  const reviewed = review && entryForPath(review.href);
   const info = { help: [t.help, t.helpBody], delivery: [t.delivery, t.deliveryBody], returns: [t.returns, t.returnsBody], contact: [t.contact, t.contactBody], about: [t.about, t.aboutInfo], legal: [t.legal, t.legalBody] };
   let title = t.notFound, description = t.notFoundBody;
   if (pathname === '/') { title = homeCopy[locale].title; description = homeCopy[locale].description; }
@@ -32,20 +34,20 @@ export function useProductMetadata(t: ProductCopy, locale: StorefrontLocale, acc
   else if (pathname === editionCollectionPath) { title = editionCopy[locale].title; description = editionCopy[locale].intro; }
   else if (entry?.kind === 'offer') { title = entry.name + ' · ' + entry.title[locale]; description = entry.description[locale]; }
   else if (reviewed?.kind === 'offer') {
-    title = reviewMatch?.[2] ? t.reviewFormTitle + ' · ' + reviewed.name : t.reviews.replace('{product}', reviewed.name);
-    description = reviewMatch?.[2] ? t.reviewDemoNote : ratingText(reviewed.rating, locale);
+    title = review?.write ? t.reviewFormTitle + ' · ' + reviewed.name : t.reviews.replace('{product}', reviewed.name);
+    description = review?.write ? t.reviewDemoNote : ratingText(reviewed.rating, locale);
   }
-  else if (tideReviews === 'list') { title = t.reviews.replace('{product}', tideOffer.name); description = ratingText(ratingForPath(tideOfferPath), locale); }
-  else if (tideReviews === 'form') { title = t.reviewFormTitle + ' · ' + tideOffer.name; description = t.reviewDemoNote; }
+  else if (!sharedCatalogMode && tideReviews === 'list') { title = t.reviews.replace('{product}', tideOffer.name); description = ratingText(ratingForPath(tideOfferPath), locale); }
+  else if (!sharedCatalogMode && tideReviews === 'form') { title = t.reviewFormTitle + ' · ' + tideOffer.name; description = t.reviewDemoNote; }
   else if (pathname.startsWith(editionCollectionPath + '/')) {
     const candidate = editionItem(pathname.slice(editionCollectionPath.length + 1), locale);
     const item = candidate?.href === pathname ? candidate : undefined;
     if (item) { title = item.name + ' · ' + item.title; description = item.description; }
   }
-  else if (pathname === '/products/loop') { const entry = entryForId('loop'); title = loopName() + ' · ' + (entry?.title[locale] ?? t.subtitle); description = entry?.description[locale] ?? t.descriptionIntro; }
-  else if (pathname === '/products/loop/reviews') { title = t.reviews.replace('{product}', loopName()); description = t.reviewsBody; }
-  else if (pathname === '/products/loop/reviews/new') { title = t.reviewFormTitle; description = t.reviewDemoNote; }
-  else if (pathname === '/products/loop/personalize') {
+  else if (!sharedCatalogMode && pathname === '/products/loop') { const entry = entryForId('loop'); title = loopName() + ' · ' + (entry?.title[locale] ?? t.subtitle); description = entry?.description[locale] ?? t.descriptionIntro; }
+  else if (!sharedCatalogMode && pathname === '/products/loop/reviews') { title = t.reviews.replace('{product}', loopName()); description = t.reviewsBody; }
+  else if (!sharedCatalogMode && pathname === '/products/loop/reviews/new') { title = t.reviewFormTitle; description = t.reviewDemoNote; }
+  else if (pathname === '/products/loop/personalize' && (!sharedCatalogMode || connectedProduct('loop')?.personalizable)) {
     const products = new URLSearchParams(search).getAll('product');
     const product = products.length === 1 && products[0] === 'lamp' ? 'Luma' : loopName();
     title = personalizationCopy[locale].eyebrow + ' · ' + product;

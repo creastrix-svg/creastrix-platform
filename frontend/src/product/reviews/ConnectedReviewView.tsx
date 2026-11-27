@@ -3,10 +3,12 @@ import { connectedOffer, entryForPath } from '../catalog/localCatalog';
 import { NotFoundView } from '../NotFoundView';
 import { ReviewSummary } from './ReviewsView';
 import { ReviewForm } from './ReviewFormView';
+import { catalogReviewRoute } from '../routes';
 
 export default function ConnectedReviewView({write = false}: {write?: boolean}) {
   const {pathname} = useLocation(), [params] = useSearchParams();
-  const entry = entryForPath(pathname.replace(/\/reviews(?:\/new)?\/?$/i, ''));
+  const route = catalogReviewRoute(pathname);
+  const entry = route && entryForPath(route.href);
   const offer = entry && connectedOffer(entry.id);
   if (!offer || !entry || entry.kind !== 'offer') return <NotFoundView/>;
   const requested = params.getAll('variant'), variant = requested.length === 1 && offer.variants.find(v => v.id === requested[0]);

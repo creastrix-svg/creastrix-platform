@@ -33,6 +33,13 @@ import {MissingLibraryDesign} from '../designs/LibraryStudio';
  * layout nor the purchase action needs a new component for the next item. */
 export default function ConnectedProductPage() {
   const entry = entryForPath(useLocation().pathname);
+  return <ProductSelection key={entry?.id} entry={entry}/>;
+}
+
+function ProductSelection({entry}: {entry: ReturnType<typeof entryForPath>}) {
+  // The viewing mode belongs to the product; media errors, quantity and studio
+  // drafts remain in their own SKU-keyed components.
+  const [mediaMode, setMediaMode] = useState<'photo' | 'model'>('photo');
   const account=useContext(AccountPurchaseContext);
   const [params, setParams] = useSearchParams();
   const offer = entry && connectedOffer(entry.id);
@@ -48,7 +55,7 @@ export default function ConnectedProductPage() {
   if (!variant || !isCartSku(variant.sku)) return opening?<PurchasedDesignUnavailable/>:<NotFoundView/>;
   if(opening && (!account || params.getAll('variant').length!==1 || params.get('variant')!==variant.id ||
       variant.studioFormat!=='surface-print-v1'||variant.templateRevision!=='2'))return <PurchasedDesignUnavailable/>;
-  const props={entry,offer,variant,sku:variant.sku,select:(id:string)=>{
+  const props={entry,offer,variant,sku:variant.sku,mediaMode,onMediaMode:setMediaMode,select:(id:string)=>{
     const next=new URLSearchParams(params);next.set('variant',id);next.delete('accountLine');next.delete('personalize');
     setParams(next,{replace:true,preventScrollReset:true});
   }};
@@ -88,6 +95,7 @@ function GuestOfferPurchase({sku,variant,returnTo}:{sku:CartSku;variant:CatalogV
 
 type OfferCardProps={
   entry: CatalogEntry; offer: CatalogProduct; variant: CatalogVariant; sku: CartSku; select: (id:string) => void;
+  mediaMode: 'photo' | 'model'; onMediaMode: (mode: 'photo' | 'model') => void;
 };
 function SurfaceOfferCard(props:OfferCardProps){
   const {state,dispatch}=usePersonalizationSession(),applied=state.applied.cobalt,locale=useProductLocale(),t=productCopy[locale];
@@ -98,7 +106,7 @@ function SurfaceOfferCard(props:OfferCardProps){
     {design && <button type="button" className="product-text-button" onClick={()=>dispatch({type:'remove',variant:'cobalt'})}>{t.remove}</button>}
   </section>}/>;
 }
-function OfferCard({entry, offer, variant, sku, select,design,personalization}: OfferCardProps & {design?:SavedDesign;personalization?:React.ReactNode}) {
+function OfferCard({entry, offer, variant, sku, select, mediaMode, onMediaMode, design,personalization}: OfferCardProps & {design?:SavedDesign;personalization?:React.ReactNode}) {
   const locale = useProductLocale(), t = productCopy[locale], c = catalogCopy[locale];
   const account=useContext(AccountPurchaseContext);
   const heart=useFavoriteHeart(sku);
@@ -116,6 +124,7 @@ function OfferCard({entry, offer, variant, sku, select,design,personalization}: 
     finishes={offer.variants.map(v => ({id:v.id, name:v.name[locale], colors:v.colors, checkTone:v.checkTone}))}
     selected={variant.id} urlVariant={sku} onSelect={offer.variants.length > 1 ? select : undefined}
     gallery={<OfferMediaGallery sku={sku} finishName={finish} media={variant} imageSize={[1024,1024]} locale={locale}
+      initialMode={mediaMode} onModeChange={onMediaMode}
       t={{...t, photoAlt: entry.name + ' · ' + title}} unavailableModelReason={variant.model ? undefined : t.modelFailed}
       {...heart}/>}
     reviews={{list:list + (query ? '?' + query : ''), write: score => list + '/new?' + (query ? query + '&' : '') + 'rating=' + score}}

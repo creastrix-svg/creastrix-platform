@@ -1,6 +1,6 @@
 import { storefrontLocales, type StorefrontLocale } from '../locale';
 import type { SwatchColors } from '../productDisplay';
-import { isCatalogOfferHref, tideOfferPath } from '../routes';
+import { isCatalogOfferHref, storefrontPathname, tideOfferPath } from '../routes';
 import { parseCatalogEntries, unrated, type CatalogRating, type Rail } from './catalogEntries';
 import { expandSellerShelf, lowerShelves } from './recommendationShelves';
 import { permanentCatalogMode, permanentPresentation, sharedCatalogMode } from './permanentCatalog';
@@ -133,7 +133,7 @@ export const connectedOffers = () => presentation()?.products;
 export const connectedOffer = (id: string) => presentation()?.offersById.get(id);
 // Store construction and browser preference validation can precede the first read.
 export const connectedSku = (sku: string) => connectedMode ? snapshot?.skus.get(sku) : undefined;
-export const entryForPath = (href: string) => presentation()?.byPath.get(href.split(/[?#]/, 1)[0].replace(/\/+$/, ''));
+export const entryForPath = (href: string) => presentation()?.byPath.get(storefrontPathname(href.split(/[?#]/, 1)[0]));
 export const entryForId = (id: string) => presentation()?.byId.get(id);
 export const ratingForPath = (href: string): CatalogRating => entryForPath(href)?.rating ?? unrated;
 export function connectedRecommendations(source: string, section: Rail) {

@@ -46,13 +46,30 @@ same product feed, gallery, published cover, prices and stock. The account
 database stores cart lines, receipts, private designs and stable historical
 references; it is not the authority for what is on sale.
 
-After compiling the current backend and applying the catalog migrations through
-its own launcher:
+From the repository root, start the dedicated **account** database as well as
+the catalog service above. Compile the test-classpath launcher, configure its
+read access to the migrated catalog and leave the shared server running:
 
 ```sh
+bash backend/tools/account-cart-local.sh start-db
+bash backend/tools/account-cart-local.sh compile
 bash backend/tools/account-cart-local.sh setup-shared-catalog
 bash backend/tools/account-cart-local.sh server-shared
-# In another terminal:
+```
+
+On a new account database, wait for the shared server to finish its Flyway
+migrations. Then, in a second terminal at the repository root, install the
+synthetic buyer, write scope and fixture data **before signing in**:
+
+```sh
+bash backend/tools/account-cart-local.sh seed
+```
+
+The buyer and starting cart lines are seeded once; do not clear an existing
+cart on restart. With the locked frontend dependencies installed
+(`npm ci` in `frontend/` once on a fresh checkout), start the shared storefront:
+
+```sh
 cd frontend
 npm run dev:shared-cart
 ```
@@ -191,8 +208,12 @@ source for restoring designs and never a static web directory.
 If overriding `XDG_DATA_HOME`, choose a private location outside **all** directories
 served by any local web server. The launcher rejects paths inside this checkout
 (including resolved symlink ancestors); it cannot discover unrelated web servers' roots.
-In this bounded local importer, a batch whose touched SKUs and existing designs exceed
-the service's 256-resource verification limit is refused intact, not partially credited.
+Guest import is all-or-nothing. Its prepare request may contain at most **1,000
+input rows**, and the JSON body must fit within **128 KiB**; a basket under the
+row limit can still exceed the byte limit. Separately, verification may touch at
+most **256 distinct private asset IDs** across incoming designs and the buyer's
+existing designs on affected variants. If any limit is exceeded, no part of the
+batch is credited. The guest contribution is retained, not silently truncated.
 
 ### Optional two-buyer verification
 

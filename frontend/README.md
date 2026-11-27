@@ -25,7 +25,7 @@ Open [the built storefront](http://localhost:4173/). The preview serves `dist/`,
 To run the existing catalog and product cards against PostgreSQL instead,
 use the separate [connected local catalog](../docs/local-catalog.md) mode.
 
-For the signed-in buying journey, follow the [local account cart runbook](../docs/engineering/account-cart-local-run.md), then run `npm run dev:shared-cart` and open `http://localhost:4317`. Synthetic local buyers can import their guest cart, use **My designs** and reopen [saved product variants](../docs/engineering/local-buyer-favorites.md) from another browser profile.
+For the signed-in buying journey, follow the [shared local buyer setup](../docs/engineering/account-cart-local-run.md#use-the-same-catalog-as-the-storefront), including the first-run buyer seed. Open `http://localhost:4317` once the shared server and frontend are running. Synthetic local buyers can import their guest cart, use **My designs** and reopen [saved product variants](../docs/engineering/local-buyer-favorites.md) from another browser profile.
 
 ## Find a feature
 
@@ -45,7 +45,7 @@ For the signed-in buying journey, follow the [local account cart runbook](../doc
 | Storefront shell and URL wiring | [ProductExperience.tsx](src/product/ProductExperience.tsx) |
 | Sign-in and account screens | [App.tsx](src/App.tsx) and the [client contract](docs/account-pilot.md) |
 
-Keep tests, styles and interface copy near the feature they exercise. A product name is appropriate in example data, media and compatibility URLs, not as a condition in general catalog rules. The catalog matches supplied offers; the product detail routes and local storage formats still have fixture-specific adapters. Adding a browse record does not automatically create a purchasable product page. Preserve existing links, stored browser keys and cart-line identities when moving code.
+Keep tests, styles and interface copy near the feature they exercise. A product name is appropriate in example data, media and compatibility URLs, not as a condition in general catalog rules. In the connected catalog a published offer with a supported route and variants uses the common product card; it does not need a new React page per SKU. An offline design concept without an offer is only a preview. Preserve existing links, fixture adapters, stored browser keys and cart-line identities when moving code.
 
 <a id="buyer-homepage-and-catalog-local-preview"></a>
 <a id="product-experience--frontend-product-001"></a>
@@ -64,10 +64,13 @@ Start at `/` → `/catalog` → a product page. Buy as offered or open the studi
 From `frontend/` run the same checks used by [frontend CI](../.github/workflows/frontend-ci.yml):
 
 ```sh
+node --experimental-strip-types --test ../scripts/generate-personalization-models.test.mjs ../scripts/generate-lamp-models.test.mjs
+node --test ../backend/tools/catalog-photo-panel.test.mjs
 npm run typecheck
 npm run lint
 npm test
 npm run build
+npm run build:catalog
 ```
 
 For media or navigation changes, also exercise the affected path in a browser. Unit tests do not render WebGL or prove a browser session flow. Generated media has separate [studio fixture checks](docs/personalisation.md). No account, live provider or Docker is needed for frontend unit checks.

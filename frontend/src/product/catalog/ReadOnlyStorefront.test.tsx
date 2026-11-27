@@ -65,6 +65,7 @@ it('keeps private routes sealed, shows neutral loading and public browsing, then
 it.each([
   ['/products/reviews?variant=chalk&from=search','Chalk',true],
   ['/products/reviews/reviews/new?rating=5&variant=chalk','Chalk',true],
+  ['/PRODUCTS/REVIEWS/REVIEWS/NEW//?variant=chalk','Chalk',true],
   ['/products/reviews?variant=absent',null,false],
   ['/products/reviews?variant=blue&variant=chalk',null,false],
 ] as const)('matches the exact published item before review suffixes and never substitutes another selected finish: %s',async(path,color,hasPrice)=>{
