@@ -5,6 +5,7 @@ import { createAccountCartAccess, type AccountCartTransport } from './useAccount
 import type { DirectCartAdditions } from './directCartAdditions';
 import type { localCartCommands } from './localCartCommands';
 import type { AccountQuantityDraft } from './accountQuantityDrafts';
+import type { ReviewDraft } from '../reviews/reviewDraft';
 
 /** Presentation from an admitted reader, not an import payload or a catalog lookup key.
  * Quantities are validated positive decimal strings: JSON numbers cannot carry all int64s. */
@@ -21,6 +22,7 @@ export function bindAccountCartReader(
   directAdditions?:DirectCartAdditions,
   editLine?:ReturnType<typeof localCartCommands>['editLine'],
   quantityDraft?:AccountQuantityDraft,
+  reviewDraft?:ReviewDraft,
 ) {
   const { phase, owner, user } = store.getState().authentication;
   if (phase !== 'AUTHENTICATED' || !owner || !user || !authRuntime.isCurrentOwner(owner)) throw new Error('CART_ADMISSION_REQUIRED');
@@ -34,7 +36,7 @@ export function bindAccountCartReader(
   const access = createAccountCartAccess(userId, () => sameLocalAdmission() && authRuntime.isCurrentOwner(owner), transport);
   const unsubscribe = store.subscribe(() => { if (!sameLocalAdmission()) dispose(); });
   function dispose() { unsubscribe(); access.retire(); }
-  return { access, userId, owner, dispose, directAdditions, editLine, quantityDraft };
+  return { access, userId, owner, dispose, directAdditions, editLine, quantityDraft, ...(reviewDraft && {reviewDraft}) };
 }
 
 export type AccountCartAdmission = ReturnType<typeof bindAccountCartReader>;

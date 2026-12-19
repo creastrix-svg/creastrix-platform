@@ -57,7 +57,9 @@ Start at `/` → `/catalog` → a product page. Buy as offered or open the studi
 
 [Storefront behaviour and fixtures](docs/storefront.md) covers search, languages, stock limits, image/model fallbacks and navigation. [Studio and persistence](docs/personalisation.md) describes allowed zones, artwork/fonts, cart snapshots and storage limits. The [domain boundary](../docs/frontend-personalization-zones.md) explains why visual personalisation is not a production specification.
 
-**Next buyer-facing work:** refine the catalog and its slide-out menu together, then the product review journey, followed by the buyer account. These are planning priorities, not completed features. Before expanding checkout, agree on delivery destinations, shipping charges and how to present the total when delivery is unavailable.
+**Product reviews:** the shared storefront uses [published ratings and test purchases](../docs/engineering/local-product-reviews.md). The separate read-only catalog still uses illustrative summaries.
+
+**Next buyer-facing work:** refine the catalog, its slide-out menu and the buyer account. Before expanding checkout, agree on delivery destinations, shipping charges and how to present the total when delivery is unavailable.
 
 ## Verify a change
 

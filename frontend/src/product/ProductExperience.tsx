@@ -45,13 +45,20 @@ import PersonalizationView from './studio/PersonalizationView';
 import PersistentStudio from './studio/session/PersistentStudio';
 import ConnectedCatalog from './catalog/ConnectedCatalog';
 import { catalogReady, connectedProduct, entryForPath } from './catalog/localCatalog';
+import { LiveRatings } from './catalog/productRatings';
 import ConnectedProductPage from './detail/ConnectedProductPage';
 import { permanentCatalogMode, sharedCatalogMode } from './catalog/permanentCatalog';
 import { AccountStudio } from './studio/session/AccountStudio';
 import AccountDesignsRoute from './designs/AccountDesignsRoute';
 import {designLibraryPath} from './routes';
 
-export default function ProductExperience({ accountCart,studioKey }: { accountCart?: AccountCartAdmission;studioKey?:string } = {}) {
+type ExperienceProps = { accountCart?: AccountCartAdmission; studioKey?: string };
+
+export default function ProductExperience(props: ExperienceProps = {}) {
+  return <LiveRatings value={sharedCatalogMode}><StorefrontRoutes {...props}/></LiveRatings>;
+}
+
+function StorefrontRoutes({ accountCart, studioKey }: ExperienceProps) {
   const cartPage = useMatch('/preview/cart'), checkoutPage = useMatch('/preview/checkout'), designLibrary=useMatch(designLibraryPath);
   // Guest IndexedDB restore may expose removed/unlisted rows and its own retry
   // action. It is not part of reading or recovering an admitted account cart.
@@ -84,8 +91,7 @@ function LoopRoute({studio = false, account}: {studio?: boolean; account: boolea
   return studio ? <PersonalizationView /> : <ProductPage />;
 }
 function LoopReviewsRoute({write = false}: {write?: boolean}) {
-  // Keep the legacy cart-line return link only for its actual specialised card.
-  if (sharedCatalogMode && !connectedProduct('loop')?.personalizable) return <ConnectedReviewView write={write}/>;
+  if (sharedCatalogMode) return <ConnectedReviewView write={write}/>;
   return write ? <ReviewFormView/> : <ReviewsView/>;
 }
 function Storefront({ cartReady = true, accountCart }: { cartReady?: boolean; accountCart?: AccountCartAdmission }) {

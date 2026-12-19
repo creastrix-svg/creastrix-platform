@@ -11,10 +11,15 @@ role=account_cart_local_app
 admin=account_cart_local_admin
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 case "${1:-}" in
-  start-db|status|stop-db|compile|server|seed|snapshot|snapshot-json|snapshot-additions|fault-once|fault-twice|server-two-buyers|seed-two-buyers|next-buyer-a|next-buyer-b|snapshot-json-b|setup-shared-catalog|server-shared|server-shared-two-buyers) action=$1 ;;
-  *) fail "Usage: bash backend/tools/account-cart-local.sh {start-db|status|stop-db|compile|server|seed|snapshot|snapshot-json|snapshot-additions|fault-once|fault-twice|server-two-buyers|seed-two-buyers|next-buyer-a|next-buyer-b|snapshot-json-b|setup-shared-catalog|server-shared|server-shared-two-buyers}" ;;
+  seed-reviews|list-reviews|reply-review|start-db|status|stop-db|compile|server|seed|snapshot|snapshot-json|snapshot-additions|fault-once|fault-twice|server-two-buyers|seed-two-buyers|next-buyer-a|next-buyer-b|snapshot-json-b|setup-shared-catalog|server-shared|server-shared-two-buyers) action=$1 ;;
+  *) fail "Usage: bash backend/tools/account-cart-local.sh {seed-reviews|list-reviews|reply-review|start-db|status|stop-db|compile|server|seed|snapshot|snapshot-json|snapshot-additions|fault-once|fault-twice|server-two-buyers|seed-two-buyers|next-buyer-a|next-buyer-b|snapshot-json-b|setup-shared-catalog|server-shared|server-shared-two-buyers}" ;;
 esac
-[[ $# == 1 ]] || fail 'Unexpected arguments'
+if [[ "$action" == reply-review ]]; then
+  [[ $# == 3 && "$2" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ &&
+     "$3" =~ ^[1-9][0-9]{0,18}$ ]] || fail 'Usage: reply-review UUID VERSION, then one line of reply on stdin'
+else
+  [[ $# == 1 ]] || fail 'Unexpected arguments'
+fi
 if [[ "$action" == compile ]]; then
   cd "$backend"
   exec ./mvnw -B -ntp test-compile org.apache.maven.plugins:maven-dependency-plugin:3.10.0:build-classpath \
@@ -153,6 +158,28 @@ fi
 export PGPASSWORD="$CART_LOCAL_DB_PASSWORD"
 local_psql=("$bin/psql" -X -v ON_ERROR_STOP=1 "${conn[@]}" -U "$role" -d "$database")
 case "$action" in
+  seed-reviews)
+    exec "${local_psql[@]}" -f "$backend/src/test/resources/account-cart-local/review-orders.sql" ;;
+  list-reviews)
+    # Emit only published content, with control characters escaped for the terminal.
+    exec "${local_psql[@]}" -Atq -c "
+      SELECT json_build_object('review',r.id,'version',r.version,'product',r.product_id,
+              'sku',r.sku,'rating',r.rating,'text',r.body,'reply',s.body)
+        FROM account_cart.product_review r LEFT JOIN account_cart.product_review_reply s
+          ON (s.review_id,s.version)=(r.id,r.version)
+       WHERE r.published ORDER BY r.updated_at DESC, r.id" ;;
+  reply-review)
+    # The operator sees neither the buyer ID nor an arbitrary SQL prompt. Keep
+    # free text out of argv and quote it as a literal, never a psql command.
+    IFS= read -r reply || [[ -n "$reply" ]] || fail 'Expected one line on stdin'
+    [[ "$reply" =~ [^[:space:]] && ${#reply} -le 2000 ]] || fail 'Expected 1–2000 characters'
+    result=$(REVIEW_MESSAGE="$reply" "${local_psql[@]}" -Atq -v target="$2" -v version="$3" <<'SQL'
+\getenv reply REVIEW_MESSAGE
+SELECT account_cart.reply_to_product_review(:'target'::uuid, :'version'::bigint, :'reply');
+SQL
+    )
+    [[ "$result" == t ]] || fail 'No reply added: review unavailable, changed or already answered'
+    printf 'Reply saved.\n'; exit ;;
   snapshot-additions)
     exec "${local_psql[@]}" -Atq <<'SQL'
 SELECT coalesce(json_agg(json_build_object('id',intent_id,'sku',sku,'quantity',quantity::text,

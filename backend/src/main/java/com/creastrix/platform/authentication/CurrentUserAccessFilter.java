@@ -45,7 +45,7 @@ public final class CurrentUserAccessFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return !AuthenticationConfiguration.PRIVATE_API.matches(request)
-                || localCart != null && LocalAccountCartController.PUBLIC_CATALOG.matches(request);
+                || localCart != null && localCart.publicCatalogRead(request);
     }
 
     @Override

@@ -62,6 +62,7 @@ public final class LocalCartCommands {
     private final LocalCartEdits edits;
     private final SavedDesignLibrary library;
     private final BuyerFavorites favorites;
+    private final ProductReviews reviews;
     private final SharedCatalogAuthority catalog;
 
     public LocalCartCommands(DataSource source,PrivateCartAssetStore files) {
@@ -82,6 +83,7 @@ public final class LocalCartCommands {
         edits=new LocalCartEdits(db);
         library=new SavedDesignLibrary(db);
         favorites=new BuyerFavorites(db);
+        reviews=new ProductReviews(db);
     }
 
     private static <T> T guarded(Supplier<T> operation) {
@@ -264,6 +266,37 @@ public final class LocalCartCommands {
     public List<SavedDesignLibrary.Item> library(Claim claim,String sid) {
         if(catalog==null)throw new Conflict();
         return guarded(()->tx(()->{authority(claim,sid,claim.namespace());return library.list(claim.owner());}));
+    }
+
+    public ProductReviews.Ratings ratings() {
+        if (catalog == null) throw new Conflict();
+        return guarded(() -> tx(reviews::ratings));
+    }
+
+    public ProductReviews.Page publishedReviews(String productId) {
+        if (catalog == null) throw new Conflict();
+        return guarded(() -> tx(() -> reviews.page(productId)));
+    }
+
+    public ProductReviews.Editor reviewEditor(Claim claim, String sid, String productId) {
+        if (catalog == null || claim == null) throw new Conflict();
+        return guarded(() -> tx(() -> {
+            authority(claim, sid, claim.namespace());
+            return reviews.editor(claim.owner(), productId);
+        }));
+    }
+
+    /** Match the shared catalog's permanent product/SKU binding before taking
+     * the scope, User, purchase and vote locks. Stock is irrelevant after delivery.
+     * Re-admit inside the transaction so a login switch during lookup wins. */
+    public ProductReviews.Editor submitReview(Claim claim, String sid, UUID namespace, ProductReviews.Change change) {
+        if (catalog == null || claim == null) throw new Conflict();
+        if (change == null) throw new InvalidBatch();
+        return guarded(() -> catalog.withVariant(change.sku(), row -> tx(() -> {
+            authority(claim, sid, namespace);
+            if (row.isEmpty() || !row.get().offerId().equals(change.productId())) throw new InvalidBatch();
+            return reviews.submit(claim.owner(), change);
+        })));
     }
 
     public BuyerFavorites.Snapshot favorites(Claim claim, String sid) {

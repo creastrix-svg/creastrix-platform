@@ -32,19 +32,25 @@ class LocalAccountCartController {
     private static final PathPatternRequestMatcher ART_MATCH = PathPatternRequestMatcher.withDefaults()
             .matcher(HttpMethod.GET, ART_PATH);
     static final PathPatternRequestMatcher CART = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, CART_PATH);
-    static final PathPatternRequestMatcher PUBLIC_CATALOG = PathPatternRequestMatcher.withDefaults()
+    private static final PathPatternRequestMatcher PUBLIC_CATALOG = PathPatternRequestMatcher.withDefaults()
             .matcher(HttpMethod.GET, "/api/account-catalog/products");
+
+    boolean publicCatalogRead(HttpServletRequest request) {
+        return PUBLIC_CATALOG.matches(request) || sharedCatalog && LocalCartProtocol.publicReviewRead(request);
+    }
 
     record CartView(String kind, UUID ownerId, UUID namespace, UUID writeContext,UUID guestIntent,String version,List<PermanentCartReader.Line> cart) { }
     record Pending(String kind,UUID ownerId,UUID ticket,UUID guestIntent) {}
     private record Artwork(UUID owner, UUID line, byte[] bytes) { }
     private final PermanentCartReader reader;
     private final CartLineArtworkReader artwork;
+    private final boolean sharedCatalog;
     final LocalCartSessionBinding binding;
     private final AccountController accounts;
 
     LocalAccountCartController(JdbcTemplate jdbc, PrivateCartAssetStore files,LocalCartSessionBinding.SyntheticRuntime synthetic,
                                AccountController accounts) {
+        sharedCatalog = synthetic.catalog() != null;
         reader = new PermanentCartReader(jdbc,synthetic.catalog());
         artwork = new CartLineArtworkReader(jdbc, files);
         binding=new LocalCartSessionBinding(new LocalCartCommands(java.util.Objects.requireNonNull(jdbc.getDataSource()),files,synthetic.catalog()));

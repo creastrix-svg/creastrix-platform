@@ -6,9 +6,9 @@ import { browseCatalog } from './catalogFixtures';
 import type { CatalogOffer, FacetKey } from './catalogBrowse';
 import { catalogCopy, productListLabels } from './catalogCopy';
 import { productCopy } from '../copy';
-import { ratingForPath } from '../catalog/localCatalog';
+import { useProductRating } from '../catalog/productRatings';
 import { RatingBadge } from '../reviews/RatingBadge';
-import { ratingText } from '../reviews/ratingText';
+import { sharedRatingText } from '../reviews/ratingText';
 import { Icon } from '../Icon';
 import { StorefrontBack } from '../StorefrontBack';
 import { isCatalogPath } from '../routes';
@@ -32,7 +32,7 @@ function OfferCard({ offer, narrowed, eager }: { offer: CatalogOffer; narrowed: 
   const search = narrowed ? first.search : '';
   const discount = one ? first.discount : null;
   const personal = offer.personalizable;
-  const reviewsLabel = ratingText(ratingForPath(offer.href), locale);
+  const reviewsLabel = sharedRatingText(useProductRating(offer.href), locale);
   const description = ['spec', 'price', 'options', ...(one ? ['stock'] : []), ...(personal ? ['custom'] : [])].map(key => titleId + '-' + key).join(' ');
   return <article className="catalog-offer">
     <Link to={offer.href + search} aria-labelledby={titleId} aria-describedby={description} className="catalog-offer-link">

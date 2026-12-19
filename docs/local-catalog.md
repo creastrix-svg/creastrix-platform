@@ -111,7 +111,9 @@ Stop the frontend and backend with Ctrl+C, then run
   The development seed supplies illustrative summaries (including unrated
   items), not reviews or purchases by real people. No text reviews, accounts
   or verified-purchase claims are generated. This slice reads summaries;
-  it does not collect or publish buyer reviews.
+  it does not collect or publish buyer reviews. The shared buyer storefront
+  instead uses [ratings from its account database](engineering/local-product-reviews.md).
+  It never adds the illustrative counts to buyer votes.
 - **Presentation:** React formats amounts and discounts. Until an operator supplies a
   cover, the existing bundled photos are used. A seller-supplied cover uses two
   server-generated images; private originals are never included in the feed.

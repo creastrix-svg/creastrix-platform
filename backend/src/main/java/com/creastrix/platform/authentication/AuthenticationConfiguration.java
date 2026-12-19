@@ -240,7 +240,7 @@ public class AuthenticationConfiguration {
                                         new org.springframework.security.authorization.AuthorizationDecision(
                                             localCart == null && properties.provider() == AuthenticationProperties.Provider.COGNITO
                                                 && authentication.get() instanceof AnonymousAuthenticationToken))
-                            .requestMatchers(req -> localCart != null && LocalAccountCartController.PUBLIC_CATALOG.matches(req)).permitAll()
+                            .requestMatchers(req -> localCart != null && localCart.publicCatalogRead(req)).permitAll()
                             .requestMatchers(req -> localCart != null && LocalAccountCartController.CART.matches(req)).authenticated()
                             .requestMatchers(req -> localCart != null && LocalAccountCartController.artworkLine(req).isPresent()).authenticated()
                             .requestMatchers(req -> localCart != null && LocalCartProtocol.route(req)!=null).authenticated()

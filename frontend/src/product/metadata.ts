@@ -7,7 +7,8 @@ import { connectedProduct, entryForId, entryForPath } from './catalog/localCatal
 import { sharedCatalogMode } from './catalog/permanentCatalog';
 import { tideOffer } from './fixtures/tideOffer';
 import { ratingForPath } from './catalog/localCatalog';
-import { ratingText } from './reviews/ratingText';
+import { useProductRating } from './catalog/productRatings';
+import { ratingText, sharedRatingText } from './reviews/ratingText';
 import type { StorefrontLocale } from './locale';
 import { checkoutCopy } from './checkout/checkoutCopy';
 import { personalizationCopy } from './studio/personalizationCopy';
@@ -27,6 +28,7 @@ export function useProductMetadata(t: ProductCopy, locale: StorefrontLocale, acc
   const entry = isCatalogOfferHref(canonical) ? entryForPath(canonical) : undefined;
   const review = catalogReviewRoute(pathname);
   const reviewed = review && entryForPath(review.href);
+  const reviewRating = useProductRating(reviewed?.href);
   const info = { help: [t.help, t.helpBody], delivery: [t.delivery, t.deliveryBody], returns: [t.returns, t.returnsBody], contact: [t.contact, t.contactBody], about: [t.about, t.aboutInfo], legal: [t.legal, t.legalBody] };
   let title = t.notFound, description = t.notFoundBody;
   if (pathname === '/') { title = homeCopy[locale].title; description = homeCopy[locale].description; }
@@ -35,7 +37,9 @@ export function useProductMetadata(t: ProductCopy, locale: StorefrontLocale, acc
   else if (entry?.kind === 'offer') { title = entry.name + ' · ' + entry.title[locale]; description = entry.description[locale]; }
   else if (reviewed?.kind === 'offer') {
     title = review?.write ? t.reviewFormTitle + ' · ' + reviewed.name : t.reviews.replace('{product}', reviewed.name);
-    description = review?.write ? t.reviewDemoNote : ratingText(reviewed.rating, locale);
+    description = review?.write
+      ? sharedCatalogMode ? title : t.reviewDemoNote
+      : sharedRatingText(reviewRating, locale);
   }
   else if (!sharedCatalogMode && tideReviews === 'list') { title = t.reviews.replace('{product}', tideOffer.name); description = ratingText(ratingForPath(tideOfferPath), locale); }
   else if (!sharedCatalogMode && tideReviews === 'form') { title = t.reviewFormTitle + ' · ' + tideOffer.name; description = t.reviewDemoNote; }

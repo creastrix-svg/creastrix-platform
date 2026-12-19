@@ -1,7 +1,8 @@
 import { useContext, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { ratingForPath } from '../catalog/localCatalog';
-import { ratingText } from '../reviews/ratingText';
+import { useProductRating } from '../catalog/productRatings';
+import { sharedRatingText } from '../reviews/ratingText';
+import { RatingStar } from '../reviews/RatingStars';
 import type { SwatchColors } from '../productDisplay';
 import { catalogCopy } from '../browse/catalogCopy';
 import { productCopy } from '../copy';
@@ -40,7 +41,7 @@ export default function ProductCardLayout<Id extends string>(props: ProductCardP
   const { locale, name, subtitle, category, finishes, selected } = props;
   const navigate = useNavigate(), historyBack = useContext(StorefrontHistoryBack), origin = useContext(StorefrontOrigin);
   const t = productCopy[locale];
-  const rating = ratingForPath(useLocation().pathname);
+  const rating = useProductRating(useLocation().pathname);
   const [starPreview, setStarPreview] = useState(0);
   const [localOpen, setLocalOpen] = useState(false);
   const isOpen = props.descriptionOpen ?? localOpen;
@@ -59,7 +60,18 @@ export default function ProductCardLayout<Id extends string>(props: ProductCardP
       <section className="product-information" data-product-variant={props.urlVariant} aria-label={t.choose}>
         <h1>{name}</h1><p className="product-subtitle">{subtitle}</p>
         <div className="product-rating" onBlur={() => setStarPreview(0)} onPointerDown={event => { if (event.pointerType !== 'mouse') setStarPreview(0); }}>
-          <span className="product-stars" role="group" aria-label={t.reviewRating} onPointerLeave={() => setStarPreview(0)}>{Array.from({ length: 5 }, (_, i) => <button type="button" key={i} className="product-star-choice" aria-label={`${t.reviewRating}: ${i + 1} ${t.ratingOutOf}`} data-highlighted={i < starPreview} data-rated={!starPreview && i < Math.round(rating.average ?? 0)} onPointerEnter={event => { if (event.pointerType === 'mouse' && window.matchMedia('(hover: hover) and (pointer: fine)').matches) setStarPreview(i + 1); }} onClick={() => navigate(props.reviews.write(i + 1))}><Icon name="star" /></button>)}</span><Link to={props.reviews.list}>{ratingText(rating, locale)}</Link>
+          <span className="product-stars" role="group" aria-label={t.reviewRating} onPointerLeave={() => setStarPreview(0)}>
+            {[1,2,3,4,5].map(position => <button type="button" key={position} className="product-star-choice"
+              aria-label={`${t.reviewRating}: ${position} ${t.ratingOutOf}`} data-highlighted={position <= starPreview}
+              onPointerEnter={event => {
+                if (event.pointerType === 'mouse' && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+                  setStarPreview(position);
+                }
+              }} onClick={() => navigate(props.reviews.write(position))}>
+              <RatingStar score={starPreview ? 0 : rating?.average ?? 0} position={position}/>
+            </button>)}
+          </span>
+          <Link to={props.reviews.list}>{sharedRatingText(rating, locale)}</Link>
         </div>
         {props.price}
         <fieldset className="product-colors"><legend>{t.color} <strong>{finishes.find(color => color.id === selected)?.name}</strong></legend><div>
