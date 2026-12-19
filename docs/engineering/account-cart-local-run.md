@@ -79,6 +79,9 @@ and the earlier fixture launcher are alternatives on the **same ports**. Do
 not combine the catalog and authentication Spring profiles. Real Cognito,
 checkout, stock allocation and public writes are outside this workflow.
 
+For [verified product reviews](local-product-reviews.md), use the two-buyer
+shared launcher and the separate order fixture described in that guide.
+
 Sign in and open the catalog. Any available variant of a published offer can
 be added plain without a SKU-specific code change. The server checks current
 availability even if the buyer has an old page open. Optional personalisation

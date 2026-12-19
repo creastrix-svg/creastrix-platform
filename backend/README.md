@@ -10,6 +10,8 @@ The [local buyer storefront](../docs/engineering/account-cart-local-run.md)
 uses that same catalog and a separate account database. Its synthetic test
 buyers can import a guest cart, edit quantities, save personal designs and
 keep [favourite variants](../docs/engineering/local-buyer-favorites.md) across sessions.
+They can [rate products](../docs/engineering/local-product-reviews.md) after
+receiving a paid test order.
 The normal application and the Cognito pilot do not enable these writes.
 
 ## Running tests

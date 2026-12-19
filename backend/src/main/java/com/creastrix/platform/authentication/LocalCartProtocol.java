@@ -11,6 +11,7 @@ import com.creastrix.platform.accountcart.LocalCartCommands;
 import com.creastrix.platform.accountcart.StudioDesign;
 import com.creastrix.platform.accountcart.SavedDesignLibrary;
 import com.creastrix.platform.accountcart.BuyerFavorites;
+import com.creastrix.platform.accountcart.ProductReviews;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Profile;
@@ -42,6 +43,9 @@ final class LocalCartProtocol {
     private static final Pattern READ=Pattern.compile(PREFIX+"/lines/"+UUID_PATH+"/design");
     private static final String LIBRARY=PREFIX+"/library";
     private static final String FAVORITES=PREFIX+"/favorites";
+    private static final String EDIT_REVIEWS = PREFIX + "/reviews";
+    private static final String REVIEWS = "/api/product-reviews";
+    private static final String RATINGS = "/api/product-ratings";
     private static final Pattern FAVORITE_SET=Pattern.compile(FAVORITES+"/commands/"+UUID_PATH);
     private static final Pattern FAVORITE_IMPORT=Pattern.compile(FAVORITES+"/imports/"+UUID_PATH);
     private static final Pattern LIBRARY_ENTRY=Pattern.compile(LIBRARY+"/"+UUID_PATH);
@@ -55,7 +59,9 @@ final class LocalCartProtocol {
                     .maxStringLength(4*((10*1024*1024+2)/3)).maxDocumentLength(StudioDesign.MAX_WIRE).build()).build())
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build();
-    record Route(String action,UUID batch) {}
+    record Route(String action, UUID batch, String productId) {
+        Route(String action, UUID batch) { this(action, batch, null); }
+    }
     record ReceiptView(String state,String version) {
         static ReceiptView of(LocalCartCommands.Receipt receipt) {
             return new ReceiptView(receipt.state(),receipt.version()==null?null:receipt.version().toString());
@@ -64,12 +70,31 @@ final class LocalCartProtocol {
     private final LocalCartCommands commands;
     LocalCartProtocol(LocalAccountCartController controller) { commands=controller.binding.commands; }
 
+    private static String productKey(String path, String prefix) {
+        if (!path.startsWith(prefix + "/")) return null;
+        String key = path.substring(prefix.length() + 1);
+        return ProductReviews.validKey(key) ? key : null;
+    }
+
+    /** Only these two credential-independent GETs are public on the shared lane.
+     * The editor and submit routes stay behind the same private gate as the cart. */
+    static boolean publicReviewRead(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return "GET".equals(request.getMethod()) && request.getQueryString() == null
+                && (RATINGS.equals(path) || productKey(path, REVIEWS) != null);
+    }
+
     static Route route(HttpServletRequest req) {
         if(req.getQueryString()!=null) return null;
         var method=req.getMethod();
         if("POST".equals(method) && RECOVER.equals(req.getRequestURI())) return new Route("recover",null);
         if("GET".equals(method) && LIBRARY.equals(req.getRequestURI()))return new Route("library",null);
         if("GET".equals(method) && FAVORITES.equals(req.getRequestURI()))return new Route("favorites",null);
+        if ("GET".equals(method)) {
+            String product = productKey(req.getRequestURI(), EDIT_REVIEWS);
+            if (product != null) return new Route("reviewEditor", null, product);
+        }
+        if ("POST".equals(method) && EDIT_REVIEWS.equals(req.getRequestURI())) return new Route("submitReview", null);
         var favorite=FAVORITE_SET.matcher(req.getRequestURI());
         if("POST".equals(method) && favorite.matches())return new Route("setFavorite",UUID.fromString(favorite.group(1)));
         var union=FAVORITE_IMPORT.matcher(req.getRequestURI());
@@ -96,6 +121,10 @@ final class LocalCartProtocol {
     static void stage(LocalCartSessionBinding binding,Route route,HttpServletRequest request,UUID actor) {
         var slot=LocalCartSessionBinding.pin(request,actor);
         if(route.action.equals("recover")) return;
+        if (route.action.equals("reviewEditor")) {
+            request.setAttribute(STAGED, binding.commands.reviewEditor(slot.claim, slot.sid, route.productId));
+            return;
+        }
         if(route.action.equals("favorites")){
             request.setAttribute(STAGED,binding.commands.favorites(slot.claim,slot.sid));return;
         }
@@ -209,6 +238,44 @@ final class LocalCartProtocol {
         return new SavedDesignLibrary.Change(action,id(string(data,"id")),expected,
             action==SavedDesignLibrary.Action.SAVE?id(string(data,"designId")):null,
             action==SavedDesignLibrary.Action.COPY?id(string(data,"copyId")):null);
+    }
+
+    @GetMapping(RATINGS)
+    ProductReviews.Ratings ratings(HttpServletRequest request) {
+        if (!publicReviewRead(request)) throw new LocalCartSessionBinding.Refusal();
+        return commands.ratings();
+    }
+
+    @GetMapping(REVIEWS + "/{product}")
+    ProductReviews.Page publishedReviews(HttpServletRequest request) {
+        if (!publicReviewRead(request)) throw new LocalCartSessionBinding.Refusal();
+        return commands.publishedReviews(productKey(request.getRequestURI(), REVIEWS));
+    }
+
+    @GetMapping(EDIT_REVIEWS + "/{product}")
+    ProductReviews.Editor reviewEditor(HttpServletRequest request) {
+        var slot = LocalCartSessionBinding.pinned(request);
+        if (!(request.getAttribute(STAGED) instanceof ProductReviews.Editor editor)
+                || !editor.ownerId().equals(slot.owner)) throw new LocalCartSessionBinding.Refusal();
+        return editor;
+    }
+
+    @PostMapping(EDIT_REVIEWS)
+    ProductReviews.Editor submitReview(HttpServletRequest request) throws IOException {
+        var selected = route(request);
+        if (selected == null || !selected.action.equals("submitReview")) throw new LocalCartSessionBinding.Refusal();
+        var slot = LocalCartSessionBinding.pinned(request);
+        UUID namespace = LocalCartSessionBinding.commandNamespace(request, slot);
+        return commands.submitReview(slot.claim, slot.sid, namespace, reviewChange(body(request, 32 * 1024)));
+    }
+
+    static ProductReviews.Change reviewChange(JsonNode data) {
+        var stars = data.get("rating");
+        if (data.size() != 5 || stars == null || !stars.isIntegralNumber() || !stars.asString().matches("[1-5]"))
+            throw new LocalCartCommands.InvalidBatch();
+        String version = string(data, "version");
+        return new ProductReviews.Change(string(data, "productId"), string(data, "sku"), stars.asInt(),
+                string(data, "text"), version.equals("0") ? 0 : positive(version));
     }
 
     @GetMapping(FAVORITES)

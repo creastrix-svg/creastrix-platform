@@ -152,7 +152,9 @@
 .product-rating { display: flex; flex-wrap: wrap; gap: 0 9px; align-items: center; min-height: 44px; margin: 5px 0 8px; color: var(--product-muted); font-size: 12px; }
 .product-stars { display: inline-flex; gap: 0; color: var(--product-muted); }
 .product-stars svg { width: 16px; height: 16px; }
-.product-stars > [data-rated="true"] svg { fill: currentColor; color: var(--product-star); }
+.rating-star { display: inline-grid; color: var(--product-star); }
+.rating-star > * { grid-area: 1/1; display: block; }
+.rating-star svg { display: block; }
 .catalog-rating-badge { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .product-stars > [data-highlighted="true"] { color: var(--product-star); }
 .product-stars > [data-highlighted="true"] svg { stroke-width: 2.1; filter: drop-shadow(0 0 1px #d8aa3d4d); }

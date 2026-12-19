@@ -1,6 +1,7 @@
 import type { AppliedLoopDesign } from './appliedLoopDesign';
 import type {LibraryChange} from '../designs/designLibraryApi';
 import {allowedFavoriteSku,readFavoriteSnapshot} from '../favorites/favoriteSnapshot';
+import {sharedCatalogMode} from '../catalog/permanentCatalog';
 
 /** Commands are only wired by the dedicated loopback development entry. Never
  * accept a caller-provided URL or send a server ticket to another origin. */
@@ -57,6 +58,19 @@ export function localCartCommands(fetcher:typeof fetch, guard:Guard) {
       ...(payload === undefined ? {} : {body:JSON.stringify(payload)})},statuses);
   }
   return {
+    async productReview(productId: string, signal: AbortSignal, edit?: {
+      binding: Binding; sku: string; version: string; rating: number; text: string;
+    }) {
+      if (!sharedCatalogMode) return refused();
+      const path = '/api/account-cart/reviews';
+      if (productId.length > 200 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(productId)) return refused();
+      if (!edit) return request(path + '/' + productId, signal, false, {}, undefined, [200, 401, 403, 409]);
+      const {binding, sku, version, rating, text} = edit;
+      if (binding.ownerId !== guard.ownerId) return refused();
+      return request(path, signal, true, {
+        'X-Cart-Namespace': tokenId(binding.namespace), 'X-Cart-Context': tokenId(binding.writeContext),
+      }, {productId, sku, version, rating, text}, [200, 401, 403, 409, 422]);
+    },
     async listFavorites(signal:AbortSignal){
       const {status,value}=await request('/api/account-cart/favorites',signal,false,{},undefined,[200,409]);
       if(status===409)return value.error==='request_not_completed'&&Object.keys(value).length===1?'conflict' as const:refused();
