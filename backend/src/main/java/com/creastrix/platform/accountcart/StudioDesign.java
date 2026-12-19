@@ -203,7 +203,13 @@ public final class StudioDesign {
             for(var row:decode("",2,layout,null,null).get("objects")) {
                 if(row.has("text")) {
                     String text=row.get("text").asString().replaceAll("(?U)[\\s\\p{Cc}]+"," ").strip();
-                    if(!text.isEmpty())return text.substring(0,text.offsetByCodePoints(0,Math.min(32,text.codePointCount(0,text.length()))));
+                    // The shelf accepts at most 32 code points. Keep only whole display
+                    // characters so the boundary never strips an accent or cuts an emoji.
+                    int limit=text.offsetByCodePoints(0,Math.min(32,text.codePointCount(0,text.length())));
+                    int end=0;
+                    var characters=GRAPHEME.matcher(text);
+                    while(characters.find() && characters.end()<=limit) end=characters.end();
+                    if(end>0) return text.substring(0,end);
                 }
             }
             return null;

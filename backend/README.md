@@ -8,7 +8,8 @@ writes or checkout.
 
 The [local buyer storefront](../docs/engineering/account-cart-local-run.md)
 uses that same catalog and a separate account database. Its synthetic test
-buyers can import a guest cart, edit quantities and save personal designs.
+buyers can import a guest cart, edit quantities, save personal designs and
+keep [favourite variants](../docs/engineering/local-buyer-favorites.md) across sessions.
 The normal application and the Cognito pilot do not enable these writes.
 
 ## Running tests
@@ -79,6 +80,12 @@ and [local cookie result and public-readiness gate](../docs/authentication-pilot
 - [Authentication](src/main/java/com/creastrix/platform/authentication) contains
   OIDC and own-account HTTP handling. [Observability](src/main/java/com/creastrix/platform/observability)
   contains bounded application diagnostics, not a general staff audit log.
+- [Local catalog](src/main/java/com/creastrix/platform/localcatalog) serves product
+  and discovery data. [Account cart](src/main/java/com/creastrix/platform/accountcart)
+  contains the separate local buyer workflows, including saved designs and
+  favourites. [Product media](src/main/java/com/creastrix/platform/productmedia)
+  handles product photos; [storage](src/main/java/com/creastrix/platform/storage)
+  is the shared file-store abstraction.
 - [Configuration](src/main/resources/application.yml), [Flyway migrations](src/main/resources/db/migration)
   and [offline operations](src/main/resources/db/operations) have different roles:
   Flyway runs migrations; an offline operator procedure is never an ordinary migration.

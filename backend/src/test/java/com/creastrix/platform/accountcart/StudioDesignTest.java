@@ -23,6 +23,20 @@ class StudioDesignTest {
     static String testFont() throws Exception {
         return Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of("../frontend/public/fonts/AllertaStencil.ttf")));
     }
+    @Test void libraryCaptionKeepsWholeCharactersWithinItsCodePointBudget() {
+        var doc=artwork();
+        var text=withText(doc,"rounded");
+        String prefix="a".repeat(30);
+        for(var sample:java.util.Map.of("👩‍🎨","","be\u0301","b","🇩🇪","🇩🇪").entrySet()) {
+            text.put("text",prefix+sample.getKey());
+            assertThat(StudioDesign.caption(StudioDesign.parse(doc).layout)).isEqualTo(prefix+sample.getValue());
+        }
+        // A single over-budget grapheme is not a useful preview; the next
+        // visible text layer supplies the caption instead of a broken glyph.
+        text.put("text","e"+"\u0301".repeat(32));
+        withText(doc,"rounded").put("text","Next");
+        assertThat(StudioDesign.caption(StudioDesign.parse(doc).layout)).isEqualTo("Next");
+    }
     @Test void exactNativeFractionalCoordinatesSpacesOrderAndCustomFontBytesRoundTrip() throws Exception {
         var doc=artwork(); withText(doc,"resource").put("data",testFont());
         var parsed=StudioDesign.parse(doc);
